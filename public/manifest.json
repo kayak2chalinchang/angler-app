@@ -1,0 +1,19 @@
+{
+  "name": "钓鱼佬 · 3D 微缩渔具陈列馆 & 鱼获图鉴",
+  "short_name": "钓鱼佬",
+  "description": "3D 微缩模型风渔具陈列馆与全中国淡海水鱼获图鉴，支持 8 位家庭同步码云端备份",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1E262C",
+  "theme_color": "#1E262C",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

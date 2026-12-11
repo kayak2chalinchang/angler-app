@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#2D3D48"/>
+      <stop offset="100%" stop-color="#172026"/>
+    </radialGradient>
+    <linearGradient id="pedestal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#37B5A5"/>
+      <stop offset="55%" stop-color="#2A9D8F"/>
+      <stop offset="100%" stop-color="#1B5D56"/>
+    </linearGradient>
+    <linearGradient id="fishBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6D582"/>
+      <stop offset="50%" stop-color="#E9C46A"/>
+      <stop offset="100%" stop-color="#D4844A"/>
+    </linearGradient>
+    <linearGradient id="fin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F28A68"/>
+      <stop offset="100%" stop-color="#D15639"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#bg)"/>
+  <ellipse cx="128" cy="192" rx="82" ry="24" fill="#0B1115" opacity="0.55"/>
+  <path d="M56 172 L56 186 C56 200 198 200 200 186 L200 172 Z" fill="#1A4441"/>
+  <ellipse cx="128" cy="172" rx="72" ry="20" fill="url(#pedestal)"/>
+  <ellipse cx="128" cy="170" rx="58" ry="13" fill="#46C9B9" opacity="0.35"/>
+  <ellipse cx="128" cy="166" rx="44" ry="8" fill="#102527" opacity="0.4"/>
+  <!-- Stylized 3D Miniature Fish -->
+  <path d="M180 124 L214 98 L206 124 L216 148 Z" fill="url(#fin)"/>
+  <path d="M98 92 C122 72 152 78 164 98 L108 102 Z" fill="url(#fin)"/>
+  <path d="M54 126 C66 94 110 82 146 92 C168 98 184 112 192 124 C180 142 156 154 122 154 C88 154 62 142 54 126 Z" fill="url(#fishBody)"/>
+  <path d="M74 116 C98 100 140 98 168 112 C144 106 104 108 74 116 Z" fill="#FFF8E1" opacity="0.55"/>
+  <path d="M108 136 L124 148 L136 138 Z" fill="url(#fin)"/>
+  <circle cx="80" cy="118" r="8" fill="#1A2228"/>
+  <circle cx="78" cy="115" r="3" fill="#FFFFFF"/>
+  <!-- Sparkle -->
+  <circle cx="194" cy="72" r="5" fill="#E9C46A"/>
+  <circle cx="66" cy="78" r="3.5" fill="#2A9D8F"/>
+</svg>
