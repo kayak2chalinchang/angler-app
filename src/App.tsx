@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CatchLogModal } from "./components/CatchLogModal";
 import { CelebrationModal } from "./components/CelebrationModal";
 import { CloudSyncModal } from "./components/CloudSyncModal";
+import { ComboEditorModal } from "./components/ComboEditorModal";
 import { FishDexView } from "./components/FishDexView";
 import { GearEditorModal } from "./components/GearEditorModal";
 import { GearGalleryView } from "./components/GearGalleryView";
@@ -22,6 +23,7 @@ import {
 import {
   loadAppState,
   mergeCatchesById,
+  mergeCombosById,
   mergeGearsById,
   saveAppState,
 } from "./lib/storage";
@@ -36,24 +38,32 @@ import type {
   AnglerCloudSnapshot,
   CatchRecord,
   CelebrationEvent,
-  GearCategory,
+  ComboSetup,
   GearItem,
+  PhysicalGearCategory,
 } from "./types/angler";
 
 export default function App() {
   const [appState, setAppState] = useState<AnglerAppState>(() => loadAppState());
 
-  // Modals
+  // Gear & Combo Editor Modals
   const [gearEditorOpen, setGearEditorOpen] = useState(false);
   const [editingGear, setEditingGear] = useState<GearItem | null>(null);
   const [editorDefaultCategory, setEditorDefaultCategory] =
-    useState<GearCategory>("reel");
+    useState<PhysicalGearCategory>("reel");
 
+  const [comboEditorOpen, setComboEditorOpen] = useState(false);
+  const [editingCombo, setEditingCombo] = useState<ComboSetup | null>(null);
+
+  // Catch Log & Primer Unlock Celebration
   const [catchLogOpen, setCatchLogOpen] = useState(false);
   const [catchPreselectSpeciesId, setCatchPreselectSpeciesId] = useState<
     string | undefined
   >(undefined);
   const [celebration, setCelebration] = useState<CelebrationEvent | null>(null);
+  const [justUnlockedSpeciesId, setJustUnlockedSpeciesId] = useState<string | null>(
+    null
+  );
 
   // Cloud Sync (8-Digit Family Code, namespace = "angler")
   const [cloudAccount, setCloudAccount] = useState<CloudAccountInfo | null>(() =>
@@ -69,14 +79,14 @@ export default function App() {
   const lastSyncedFpRef = useRef<string>("");
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Local persistence + theme-color meta sync
+  // Local persistence + theme-color meta sync (#1B2228 per PRD V2 §1.1)
   useEffect(() => {
     saveAppState(appState);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute(
         "content",
-        appState.theme === "wood" ? "#F4EFE6" : "#1E262C"
+        appState.theme === "wood" ? "#F4EFE6" : "#1B2228"
       );
     }
   }, [appState]);
@@ -87,6 +97,7 @@ export default function App() {
         theme: snap.theme,
         anglerName: snap.anglerName,
         gears: snap.gears,
+        combos: snap.combos,
         catches: snap.catches,
       }),
     []
@@ -97,6 +108,7 @@ export default function App() {
       theme: appState.theme,
       anglerName: appState.anglerName,
       gears: appState.gears,
+      combos: appState.combos,
       catches: appState.catches,
     });
   }
@@ -106,25 +118,38 @@ export default function App() {
       theme: appState.theme,
       anglerName: appState.anglerName,
       gears: appState.gears,
+      combos: appState.combos,
       catches: appState.catches,
       clientUpdatedAtMs: Date.now(),
     }),
-    [appState.theme, appState.anglerName, appState.gears, appState.catches]
+    [
+      appState.theme,
+      appState.anglerName,
+      appState.gears,
+      appState.combos,
+      appState.catches,
+    ]
   );
 
   const applyRemoteSnapshot = useCallback(
     (remote: Partial<AnglerCloudSnapshot>, mergeWithLocal = false) => {
       setAppState((prev) => {
         const remoteGears = Array.isArray(remote.gears) ? remote.gears : [];
+        const remoteCombos = Array.isArray(remote.combos) ? remote.combos : [];
         const remoteCatches = Array.isArray(remote.catches) ? remote.catches : [];
 
-        // If joining an existing family code whose angler namespace has real data,
-        // drop unedited demo seed records before merging so user data stays clean.
-        const remoteHasData = remoteGears.length > 0 || remoteCatches.length > 0;
+        const remoteHasData =
+          remoteGears.length > 0 ||
+          remoteCombos.length > 0 ||
+          remoteCatches.length > 0;
         const localGearsClean =
           mergeWithLocal && remoteHasData
             ? prev.gears.filter((g) => !g.id.startsWith("demo-gear-"))
             : prev.gears;
+        const localCombosClean =
+          mergeWithLocal && remoteHasData
+            ? prev.combos.filter((c) => !c.id.startsWith("demo-combo-"))
+            : prev.combos;
         const localCatchesClean =
           mergeWithLocal && remoteHasData
             ? prev.catches.filter((c) => !c.id.startsWith("demo-catch-"))
@@ -135,6 +160,12 @@ export default function App() {
           : remoteGears.length > 0 || Array.isArray(remote.gears)
           ? mergeGearsById([], remoteGears)
           : prev.gears;
+
+        const nextCombos = mergeWithLocal
+          ? mergeCombosById(localCombosClean, remoteCombos)
+          : remoteCombos.length > 0 || Array.isArray(remote.combos)
+          ? mergeCombosById([], remoteCombos)
+          : prev.combos;
 
         const nextCatches = mergeWithLocal
           ? mergeCatchesById(localCatchesClean, remoteCatches)
@@ -154,15 +185,18 @@ export default function App() {
         const nextSelectedGear =
           prev.selectedGearId && nextGears.some((g) => g.id === prev.selectedGearId)
             ? prev.selectedGearId
-            : nextGears.find((g) => g.category === prev.activeGearCategory)?.id ??
+            : prev.activeGearCategory !== "combo"
+            ? nextGears.find((g) => g.category === prev.activeGearCategory)?.id ??
               nextGears[0]?.id ??
-              null;
+              null
+            : nextGears[0]?.id ?? null;
 
         const nextState: AnglerAppState = {
           ...prev,
           theme: nextTheme,
           anglerName: nextAnglerName,
           gears: nextGears,
+          combos: nextCombos,
           catches: nextCatches,
           selectedGearId: nextSelectedGear,
         };
@@ -171,6 +205,7 @@ export default function App() {
           theme: nextState.theme,
           anglerName: nextState.anglerName,
           gears: nextState.gears,
+          combos: nextState.combos,
           catches: nextState.catches,
         });
         return nextState;
@@ -279,6 +314,7 @@ export default function App() {
     appState.theme,
     appState.anglerName,
     appState.gears,
+    appState.combos,
     appState.catches,
     buildCurrentSnapshot,
     computeSnapshotFp,
@@ -313,11 +349,12 @@ export default function App() {
   const hasDemoData = useMemo(
     () =>
       appState.gears.some((g) => g.id.startsWith("demo-gear-")) ||
+      appState.combos.some((c) => c.id.startsWith("demo-combo-")) ||
       appState.catches.some((c) => c.id.startsWith("demo-catch-")),
-    [appState.gears, appState.catches]
+    [appState.gears, appState.combos, appState.catches]
   );
 
-  // Gear CRUD handlers
+  // Gear CRUD
   const handleSaveGear = (item: GearItem) => {
     setAppState((prev) => {
       const exists = prev.gears.some((g) => g.id === item.id);
@@ -346,7 +383,9 @@ export default function App() {
     setAppState((prev) => {
       const nextGears = prev.gears.filter((g) => g.id !== id);
       const fallback =
-        nextGears.find((g) => g.category === prev.activeGearCategory)?.id ?? null;
+        prev.activeGearCategory !== "combo"
+          ? nextGears.find((g) => g.category === prev.activeGearCategory)?.id ?? null
+          : null;
       return {
         ...prev,
         gears: nextGears,
@@ -355,21 +394,47 @@ export default function App() {
     });
   };
 
-  const handleClearDemoData = () => {
+  // Combo CRUD
+  const handleSaveCombo = (combo: ComboSetup) => {
     setAppState((prev) => {
-      const nextGears = prev.gears.filter((g) => !g.id.startsWith("demo-gear-"));
-      const nextCatches = prev.catches.filter((c) => !c.id.startsWith("demo-catch-"));
+      const exists = prev.combos.some((c) => c.id === combo.id);
+      const nextCombos = exists
+        ? prev.combos.map((c) => (c.id === combo.id ? combo : c))
+        : [combo, ...prev.combos];
       return {
         ...prev,
-        gears: nextGears,
-        catches: nextCatches,
-        selectedGearId:
-          nextGears.find((g) => g.category === prev.activeGearCategory)?.id ?? null,
+        activeGearCategory: "combo",
+        combos: nextCombos,
       };
     });
   };
 
-  // Catch CRUD handlers
+  const handleDeleteCombo = (id: string) => {
+    setAppState((prev) => ({
+      ...prev,
+      combos: prev.combos.filter((c) => c.id !== id),
+    }));
+  };
+
+  const handleClearDemoData = () => {
+    setAppState((prev) => {
+      const nextGears = prev.gears.filter((g) => !g.id.startsWith("demo-gear-"));
+      const nextCombos = prev.combos.filter((c) => !c.id.startsWith("demo-combo-"));
+      const nextCatches = prev.catches.filter((c) => !c.id.startsWith("demo-catch-"));
+      return {
+        ...prev,
+        gears: nextGears,
+        combos: nextCombos,
+        catches: nextCatches,
+        selectedGearId:
+          prev.activeGearCategory !== "combo"
+            ? nextGears.find((g) => g.category === prev.activeGearCategory)?.id ?? null
+            : null,
+      };
+    });
+  };
+
+  // Catch CRUD
   const handleSaveCatch = (record: CatchRecord) => {
     const species = SPECIES_BY_ID[record.speciesId];
     const prevProg = progressMap[record.speciesId];
@@ -387,6 +452,11 @@ export default function App() {
         !prevProg?.bestRecord ||
         getPbScore(species, record) > getPbScore(species, prevProg.bestRecord);
       const isTrophyNow = isRecordTrophy(species, record);
+
+      if (isNewUnlock) {
+        setJustUnlockedSpeciesId(species.id);
+        setTimeout(() => setJustUnlockedSpeciesId(null), 1600);
+      }
 
       if (isNewUnlock || isNewPb || isTrophyNow) {
         setCelebration({
@@ -438,14 +508,16 @@ export default function App() {
 
     const remoteHasData =
       (Array.isArray(state.gears) && state.gears.length > 0) ||
+      (Array.isArray(state.combos) && state.combos.length > 0) ||
       (Array.isArray(state.catches) && state.catches.length > 0);
-    const localHasData = appState.gears.length > 0 || appState.catches.length > 0;
+    const localHasData =
+      appState.gears.length > 0 ||
+      appState.combos.length > 0 ||
+      appState.catches.length > 0;
 
     let finalAccount = account;
 
     if (!remoteHasData && localHasData) {
-      // Joining an existing family code (e.g. from fetal-kick-app) for the first time:
-      // preserve local angler showcase and push it up into the isolated `angler` namespace!
       const snap = buildCurrentSnapshot();
       const pushed = await pushCloudSnapshot(account, snap);
       lastSyncedFpRef.current = computeSnapshotFp(snap);
@@ -455,10 +527,8 @@ export default function App() {
         lastSyncedAtMs: Date.now(),
       };
     } else {
-      // Merge remote & local by ID so neither side loses data
       applyRemoteSnapshot(state, true);
       if (localHasData) {
-        // Trigger a merged snapshot push on next tick if merge produced combined records
         lastSyncedFpRef.current = "";
       }
     }
@@ -523,7 +593,7 @@ export default function App() {
   return (
     <div
       className={`h-[100dvh] w-full flex items-center justify-center overflow-hidden ${
-        appState.theme === "wood" ? "bg-[#DDD4C4]" : "bg-[#11161A]"
+        appState.theme === "wood" ? "bg-[#DDD4C4]" : "bg-[#101519]"
       }`}
     >
       {/* 9:16 Locked Mobile Viewport Shell (centered max-w-[430px] on desktop) */}
@@ -557,6 +627,7 @@ export default function App() {
         {appState.activeTab === "gallery" ? (
           <GearGalleryView
             gears={appState.gears}
+            combos={appState.combos}
             catches={appState.catches}
             activeCategory={appState.activeGearCategory}
             selectedGearId={appState.selectedGearId}
@@ -566,7 +637,9 @@ export default function App() {
                 ...prev,
                 activeGearCategory: cat,
                 selectedGearId:
-                  prev.gears.find((g) => g.category === cat)?.id ?? null,
+                  cat !== "combo"
+                    ? prev.gears.find((g) => g.category === cat)?.id ?? null
+                    : prev.selectedGearId,
               }))
             }
             onSelectGear={(id) =>
@@ -584,6 +657,15 @@ export default function App() {
             }}
             onToggleFavorite={handleToggleFavorite}
             onDeleteGear={handleDeleteGear}
+            onOpenAddCombo={() => {
+              setEditingCombo(null);
+              setComboEditorOpen(true);
+            }}
+            onOpenEditCombo={(combo) => {
+              setEditingCombo(combo);
+              setComboEditorOpen(true);
+            }}
+            onDeleteCombo={handleDeleteCombo}
             onClearDemoOrAll={handleClearDemoData}
             hasDemoData={hasDemoData}
           />
@@ -591,7 +673,7 @@ export default function App() {
           <FishDexView
             activeWaterType={appState.activeWaterType}
             progressMap={progressMap}
-            theme={appState.theme}
+            justUnlockedSpeciesId={justUnlockedSpeciesId}
             onChangeWaterType={(wt) =>
               setAppState((prev) => ({ ...prev, activeWaterType: wt }))
             }
@@ -614,10 +696,20 @@ export default function App() {
           onSave={handleSaveGear}
         />
 
+        <ComboEditorModal
+          open={comboEditorOpen}
+          gears={appState.gears}
+          editingCombo={editingCombo}
+          onClose={() => setComboEditorOpen(false)}
+          onSave={handleSaveCombo}
+        />
+
         <SpeciesDetailModal
           progress={selectedSpeciesProgress}
           gearsById={gearsById}
           theme={appState.theme}
+          anglerName={appState.anglerName}
+          rankTitle={rank.title}
           onClose={() =>
             setAppState((prev) => ({ ...prev, selectedSpeciesId: null }))
           }
@@ -635,6 +727,7 @@ export default function App() {
           defaultWaterType={appState.activeWaterType}
           preselectedSpeciesId={catchPreselectSpeciesId}
           gears={appState.gears}
+          combos={appState.combos}
           progressMap={progressMap}
           onClose={() => setCatchLogOpen(false)}
           onSaveCatch={handleSaveCatch}

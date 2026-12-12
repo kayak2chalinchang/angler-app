@@ -12,13 +12,4 @@ export default defineConfig({
     port: 3003,
     allowedHosts: true,
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          three: ["three"],
-        },
-      },
-    },
-  },
 });

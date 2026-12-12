@@ -1,4 +1,4 @@
-import type { GearCategory } from "../types/angler";
+import type { PhysicalGearCategory } from "../types/angler";
 
 export interface SpecFieldDef {
   key: string;
@@ -7,7 +7,7 @@ export interface SpecFieldDef {
 }
 
 export interface GearCategoryPreset {
-  category: GearCategory;
+  category: PhysicalGearCategory;
   label: string;
   shortLabel: string;
   subTypes: string[];
@@ -19,14 +19,14 @@ export interface GearCategoryPreset {
 
 export const GEAR_ACCENT_SWATCHES = [
   { label: "钛金", value: "#E9C46A" },
-  { label: "朱砂红", value: "#E76F51" },
-  { label: "湖水青", value: "#2A9D8F" },
+  { label: "朱砂橙", value: "#E76F51" },
+  { label: "淡水青", value: "#2A9D8F" },
   { label: "深海蓝", value: "#3A7CA5" },
   { label: "碳黑银", value: "#94A3B8" },
   { label: "琥珀铜", value: "#D97706" },
 ];
 
-export const GEAR_CATEGORY_PRESETS: Record<GearCategory, GearCategoryPreset> = {
+export const GEAR_CATEGORY_PRESETS: Record<PhysicalGearCategory, GearCategoryPreset> = {
   reel: {
     category: "reel",
     label: "钓轮",
@@ -132,7 +132,7 @@ export const GEAR_CATEGORY_PRESETS: Record<GearCategory, GearCategoryPreset> = {
   },
   accessory: {
     category: "accessory",
-    label: "配件/箱包",
+    label: "配件",
     shortLabel: "配件",
     subTypes: [
       "钓箱",
@@ -141,7 +141,6 @@ export const GEAR_CATEGORY_PRESETS: Record<GearCategory, GearCategoryPreset> = {
       "路亚钳",
       "抄网",
       "偏光镜",
-      "防晒服",
     ],
     internationalBrands: ["达亿瓦 (Daiwa)", "禧玛诺 (Shimano)", "明邦 (Meiho)"],
     domesticBrands: ["光威", "连球", "佳钓尼", "汉鼎", "化氏"],
@@ -153,7 +152,12 @@ export const GEAR_CATEGORY_PRESETS: Record<GearCategory, GearCategoryPreset> = {
   },
 };
 
-export const GEAR_CATEGORY_ORDER: GearCategory[] = ["reel", "rod", "lure", "accessory"];
+export const PHYSICAL_GEAR_ORDER: PhysicalGearCategory[] = [
+  "reel",
+  "rod",
+  "lure",
+  "accessory",
+];
 
 /** Extract crisp 1–2 char brand emblem for grid badge */
 export function getBrandBadge(brand: string): string {
@@ -178,9 +182,8 @@ export function getBrandBadge(brand: string): string {
   return clean.slice(0, 2);
 }
 
-/** Compose concise spec summary string from structured spec fields */
 export function composeSpecsSummary(
-  category: GearCategory,
+  category: PhysicalGearCategory,
   fields: Record<string, string>
 ): string {
   const preset = GEAR_CATEGORY_PRESETS[category];

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Award, Check, Search, Sparkles, Star, X } from "lucide-react";
+import { Award, Check, Layers, Search, Sparkles, Star, X } from "lucide-react";
 import { SPECIES_BY_ID, SPECIES_CATALOG } from "../data/speciesCatalog";
 import { getPbScore, isRecordTrophy } from "../lib/trophy";
 import type {
   CatchRecord,
+  ComboSetup,
   GearItem,
   SpeciesProgress,
   WaterType,
@@ -15,6 +16,7 @@ interface CatchLogModalProps {
   defaultWaterType: WaterType;
   preselectedSpeciesId?: string;
   gears: GearItem[];
+  combos: ComboSetup[];
   progressMap: Record<string, SpeciesProgress>;
   onClose: () => void;
   onSaveCatch: (record: CatchRecord) => void;
@@ -25,6 +27,7 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
   defaultWaterType,
   preselectedSpeciesId,
   gears,
+  combos,
   progressMap,
   onClose,
   onSaveCatch,
@@ -54,9 +57,21 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
     setLocation("");
     setNote("");
 
-    // Default select favorite rod + favorite reel for quick logging
-    const defaultGears = gears.filter((g) => g.isFavorite).slice(0, 2).map((g) => g.id);
-    setSelectedGearIds(defaultGears);
+    // Default select first Combo's gears if available, otherwise favorite gears
+    if (combos.length > 0) {
+      const first = combos[0];
+      const ids = [first.rodId, first.reelId, first.lureId].filter(
+        (id): id is string =>
+          typeof id === "string" && gears.some((g) => g.id === id)
+      );
+      setSelectedGearIds(ids);
+    } else {
+      const defaultGears = gears
+        .filter((g) => g.isFavorite)
+        .slice(0, 2)
+        .map((g) => g.id);
+      setSelectedGearIds(defaultGears);
+    }
 
     if (preselectedSpeciesId && SPECIES_BY_ID[preselectedSpeciesId]) {
       setSpeciesId(preselectedSpeciesId);
@@ -66,7 +81,7 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
       const first = SPECIES_CATALOG.find((s) => s.waterType === defaultWaterType);
       setSpeciesId(first?.id || SPECIES_CATALOG[0].id);
     }
-  }, [open, defaultWaterType, preselectedSpeciesId, gears]);
+  }, [open, defaultWaterType, preselectedSpeciesId, gears, combos]);
 
   const filteredSpecies = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -121,14 +136,14 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
       createdAt: "",
     };
     const out: string[] = [];
-    if (!prog?.unlocked) out.push("新图鉴解锁");
+    if (!prog?.unlocked) out.push("素模上色点亮!");
     else if (
       !prog.bestRecord ||
       getPbScore(selectedSpecies, draft) > getPbScore(selectedSpecies, prog.bestRecord)
     ) {
-      out.push("刷新个人 PB");
+      out.push("刷新个人 PB!");
     }
-    if (isRecordTrophy(selectedSpecies, draft)) out.push("巨物认证!");
+    if (isRecordTrophy(selectedSpecies, draft)) out.push("👑 巨物认证!");
     return out;
   }, [
     selectedSpecies,
@@ -146,6 +161,14 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
     setSelectedGearIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
+  };
+
+  const applyCombo = (combo: ComboSetup) => {
+    const ids = [combo.rodId, combo.reelId, combo.lureId].filter(
+      (id): id is string =>
+        typeof id === "string" && gears.some((g) => g.id === id)
+    );
+    setSelectedGearIds(ids);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -190,12 +213,11 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
           color: "var(--text-primary)",
         }}
       >
-        {/* Header */}
         <div
           className="flex items-center justify-between pb-2 border-b"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          <h3 className="text-sm font-extrabold">极速记一尾 · 解锁鱼获图鉴</h3>
+          <h3 className="text-sm font-extrabold">极速记一尾 · 点亮鱼获图鉴</h3>
           <button
             type="button"
             onClick={onClose}
@@ -227,7 +249,7 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
                       waterFilter === wt
                         ? wt === "freshwater"
                           ? "rgba(42,157,143,0.2)"
-                          : "rgba(58,124,165,0.24)"
+                          : "rgba(38,70,83,0.45)"
                         : "var(--bg-slot)",
                     borderColor:
                       waterFilter === wt
@@ -239,7 +261,7 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
                       waterFilter === wt
                         ? wt === "freshwater"
                           ? "#2A9D8F"
-                          : "#6BC5E0"
+                          : "#6CC5E8"
                         : "var(--text-secondary)",
                   }}
                 >
@@ -267,7 +289,8 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1 max-h-[108px] overflow-y-auto diorama-scroll p-1.5 rounded-xl border"
+          <div
+            className="flex flex-wrap gap-1 max-h-[104px] overflow-y-auto diorama-scroll p-1.5 rounded-xl border"
             style={{
               backgroundColor: "var(--bg-slot)",
               borderColor: "var(--border-subtle)",
@@ -312,7 +335,7 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
           )}
         </div>
 
-        {/* Weight + Length (+ Hairtail Finger Width) */}
+        {/* Weight + Length */}
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
             <div className="h-4 flex items-center justify-between">
@@ -349,7 +372,9 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
           <div className="space-y-1">
             <div className="h-4 flex items-center justify-between">
               <label className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>
-                {selectedSpecies?.id === "hairtail" ? "宽度（指宽，选填）" : "体长（cm，选填）"}
+                {selectedSpecies?.id === "hairtail"
+                  ? "宽度（指宽，选填）"
+                  : "体长（cm，选填）"}
               </label>
             </div>
             {selectedSpecies?.id === "hairtail" ? (
@@ -400,7 +425,7 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
             {previewBadges.map((b) => (
               <span
                 key={b}
-                className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-[#E9C46A] text-[#1E262C]"
+                className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-[#E9C46A] text-[#1B2228]"
               >
                 {b}
               </span>
@@ -443,11 +468,44 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
           </div>
         </div>
 
-        {/* Cross-Module Gear Linker */}
+        {/* Cross-Module Hero Gear & Combo Linker */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>
-            关联功臣装备（从渔具陈列馆勾选）
+            关联功臣装备 / 出钓套装
           </label>
+
+          {/* 1-Tap Combo Quick Select */}
+          {combos.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pb-0.5">
+              {combos.map((cb) => {
+                const cbIds = [cb.rodId, cb.reelId, cb.lureId].filter(
+                  (id): id is string => Boolean(id)
+                );
+                const allSelected =
+                  cbIds.length > 0 &&
+                  cbIds.every((id) => selectedGearIds.includes(id));
+                return (
+                  <button
+                    key={cb.id}
+                    type="button"
+                    onClick={() => applyCombo(cb)}
+                    className="px-2 py-1 rounded-lg text-[10px] font-extrabold border inline-flex items-center gap-1 transition active:scale-95"
+                    style={{
+                      backgroundColor: allSelected
+                        ? "rgba(233, 196, 106, 0.22)"
+                        : "var(--bg-slot)",
+                      borderColor: allSelected ? "#E9C46A" : "var(--border-subtle)",
+                      color: allSelected ? "#E9C46A" : "var(--text-secondary)",
+                    }}
+                  >
+                    <Layers className="w-3 h-3" />
+                    <span>整套：{cb.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {sortedGears.length === 0 ? (
             <div
               className="text-[11px] px-2.5 py-2 rounded-lg border border-dashed"
@@ -459,7 +517,7 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
               渔具陈列馆暂无装备，可先保存鱼获，稍后入库装备
             </div>
           ) : (
-            <div className="flex flex-wrap gap-1.5 max-h-[84px] overflow-y-auto diorama-scroll">
+            <div className="flex flex-wrap gap-1.5 max-h-[80px] overflow-y-auto diorama-scroll">
               {sortedGears.map((g) => {
                 const picked = selectedGearIds.includes(g.id);
                 return (
@@ -490,7 +548,6 @@ export const CatchLogModal: React.FC<CatchLogModalProps> = ({
           )}
         </div>
 
-        {/* Note */}
         <input
           type="text"
           value={note}

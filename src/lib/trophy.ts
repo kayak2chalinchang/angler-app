@@ -11,7 +11,6 @@ export function isRecordTrophy(
   if (metric === "lengthCm") return (record.lengthCm ?? 0) >= threshold;
   if (metric === "fingerWidth") {
     if (record.fingerWidth && record.fingerWidth >= threshold) return true;
-    // Fallback heuristic for hairtail if only weight entered: >= 1.8 jin ≈ 4 fingers
     return record.weightJin >= 1.8;
   }
   return false;
@@ -47,7 +46,7 @@ export function formatPbLabel(
   if (progress.maxLengthCm > 0) {
     return `PB ${trimZero(progress.maxLengthCm)}cm`;
   }
-  return "已解锁";
+  return "已点亮";
 }
 
 export function trimZero(val: number): string {
@@ -75,12 +74,20 @@ export function computeSpeciesProgressMap(
     let isTrophy = false;
     let bestRecord: CatchRecord | null = null;
     let bestScore = -1;
+    let firstUnlockedDate: string | null = null;
+    const heroGearSet = new Set<string>();
 
     for (const r of list) {
       if (r.weightJin > maxWeightJin) maxWeightJin = r.weightJin;
       if ((r.lengthCm ?? 0) > maxLengthCm) maxLengthCm = r.lengthCm ?? 0;
       if ((r.fingerWidth ?? 0) > maxFingerWidth) maxFingerWidth = r.fingerWidth ?? 0;
       if (isRecordTrophy(species, r)) isTrophy = true;
+      if (!firstUnlockedDate || r.date < firstUnlockedDate) {
+        firstUnlockedDate = r.date;
+      }
+      for (const gid of r.gearIds) {
+        heroGearSet.add(gid);
+      }
       const score = getPbScore(species, r);
       if (score > bestScore) {
         bestScore = score;
@@ -96,6 +103,8 @@ export function computeSpeciesProgressMap(
       maxLengthCm,
       maxFingerWidth,
       isTrophy,
+      firstUnlockedDate,
+      heroGearIds: Array.from(heroGearSet),
       bestRecord,
       records: list,
     };

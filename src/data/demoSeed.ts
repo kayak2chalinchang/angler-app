@@ -1,11 +1,14 @@
-import type { CatchRecord, GearItem } from "../types/angler";
+import type { CatchRecord, ComboSetup, GearItem } from "../types/angler";
 
 /**
  * Curated starter showcase so users immediately experience
- * the 3D miniature diorama gallery & fish dex on first open.
- * Users can clear or customize everything with one tap.
+ * the Combo Workbench, Gear Gallery, and CSS 3D Resin Fish Dex on first open.
  */
-export function buildDemoSeed(): { gears: GearItem[]; catches: CatchRecord[] } {
+export function buildDemoSeed(): {
+  gears: GearItem[];
+  combos: ComboSetup[];
+  catches: CatchRecord[];
+} {
   const today = new Date().toISOString().slice(0, 10);
   const gears: GearItem[] = [
     {
@@ -82,9 +85,21 @@ export function buildDemoSeed(): { gears: GearItem[]; catches: CatchRecord[] } {
       },
       accentColor: "#2A9D8F",
       price: 138,
-      isFavorite: false,
+      isFavorite: true,
       note: "经典抽停米诺，清澈水域翘嘴/黑鲈杀手",
       createdAt: "2026-01-16T08:00:00.000Z",
+    },
+  ];
+
+  const combos: ComboSetup[] = [
+    {
+      id: "demo-combo-main",
+      name: "泛用路亚主力套",
+      rodId: "demo-gear-zodias",
+      reelId: "demo-gear-steez",
+      lureId: "demo-gear-minnow",
+      sceneTip: "水库大水面搜翘嘴 / 标点抽停大口黑鲈",
+      createdAt: "2026-01-18T08:00:00.000Z",
     },
   ];
 
@@ -115,5 +130,5 @@ export function buildDemoSeed(): { gears: GearItem[]; catches: CatchRecord[] } {
     },
   ];
 
-  return { gears, catches };
+  return { gears, combos, catches };
 }

@@ -1,10 +1,20 @@
 import { buildDemoSeed } from "../data/demoSeed";
-import type { AnglerAppState, CatchRecord, DioramaTheme, GearItem } from "../types/angler";
+import type {
+  AnglerAppState,
+  CatchRecord,
+  ComboSetup,
+  DioramaTheme,
+  GearCategory,
+  GearItem,
+} from "../types/angler";
 
-const STORAGE_KEY = "angler_diorama_v1";
+const STORAGE_KEY_V2 = "angler_diorama_v2";
+const LEGACY_STORAGE_KEY_V1 = "angler_diorama_v1";
 
 export function createDefaultState(withDemo = true): AnglerAppState {
-  const seed = withDemo ? buildDemoSeed() : { gears: [], catches: [] };
+  const seed = withDemo
+    ? buildDemoSeed()
+    : { gears: [], combos: [], catches: [] };
   return {
     activeTab: "gallery",
     activeGearCategory: "reel",
@@ -14,6 +24,7 @@ export function createDefaultState(withDemo = true): AnglerAppState {
     theme: "museum",
     anglerName: "野钓收藏家",
     gears: seed.gears,
+    combos: seed.combos,
     catches: seed.catches,
   };
 }
@@ -43,11 +54,29 @@ function sanitizeGear(raw: unknown): GearItem | null {
     specFields:
       g.specFields && typeof g.specFields === "object" ? g.specFields : undefined,
     accentColor: typeof g.accentColor === "string" ? g.accentColor : undefined,
+    imageUrl: typeof g.imageUrl === "string" ? g.imageUrl : undefined,
     price:
       typeof g.price === "number" && Number.isFinite(g.price) ? g.price : undefined,
     isFavorite: Boolean(g.isFavorite),
     note: typeof g.note === "string" ? g.note : undefined,
     createdAt: typeof g.createdAt === "string" ? g.createdAt : new Date().toISOString(),
+  };
+}
+
+function sanitizeCombo(raw: unknown): ComboSetup | null {
+  if (!raw || typeof raw !== "object") return null;
+  const c = raw as Partial<ComboSetup>;
+  if (typeof c.id !== "string" || typeof c.name !== "string" || !c.name.trim()) {
+    return null;
+  }
+  return {
+    id: c.id,
+    name: c.name.trim().slice(0, 18),
+    rodId: typeof c.rodId === "string" && c.rodId ? c.rodId : undefined,
+    reelId: typeof c.reelId === "string" && c.reelId ? c.reelId : undefined,
+    lureId: typeof c.lureId === "string" && c.lureId ? c.lureId : undefined,
+    sceneTip: typeof c.sceneTip === "string" ? c.sceneTip : undefined,
+    createdAt: typeof c.createdAt === "string" ? c.createdAt : new Date().toISOString(),
   };
 }
 
@@ -86,8 +115,10 @@ function sanitizeCatch(raw: unknown): CatchRecord | null {
 export function loadAppState(): AnglerAppState {
   if (typeof window === "undefined") return createDefaultState(true);
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const rawV2 = window.localStorage.getItem(STORAGE_KEY_V2);
+    const raw = rawV2 ?? window.localStorage.getItem(LEGACY_STORAGE_KEY_V1);
     if (!raw) return createDefaultState(true);
+
     const parsed = JSON.parse(raw) as Partial<AnglerAppState>;
     const gears = Array.isArray(parsed.gears)
       ? parsed.gears.map(sanitizeGear).filter((x): x is GearItem => Boolean(x))
@@ -95,7 +126,17 @@ export function loadAppState(): AnglerAppState {
     const catches = Array.isArray(parsed.catches)
       ? parsed.catches.map(sanitizeCatch).filter((x): x is CatchRecord => Boolean(x))
       : [];
-    const activeGearCategory =
+
+    // When migrating from v1 where combos didn't exist yet, synthesize a starter combo if demo gears exist
+    let combos: ComboSetup[] = Array.isArray(parsed.combos)
+      ? parsed.combos.map(sanitizeCombo).filter((x): x is ComboSetup => Boolean(x))
+      : [];
+    if (!rawV2 && combos.length === 0 && gears.some((g) => g.id === "demo-gear-zodias")) {
+      combos = buildDemoSeed().combos;
+    }
+
+    const activeGearCategory: GearCategory =
+      parsed.activeGearCategory === "combo" ||
       parsed.activeGearCategory === "reel" ||
       parsed.activeGearCategory === "rod" ||
       parsed.activeGearCategory === "lure" ||
@@ -107,7 +148,9 @@ export function loadAppState(): AnglerAppState {
       typeof parsed.selectedGearId === "string" &&
       gears.some((g) => g.id === parsed.selectedGearId)
         ? parsed.selectedGearId
-        : gears.find((g) => g.category === activeGearCategory)?.id ?? null;
+        : activeGearCategory !== "combo"
+        ? gears.find((g) => g.category === activeGearCategory)?.id ?? null
+        : gears[0]?.id ?? null;
 
     return {
       activeTab: parsed.activeTab === "catches" ? "catches" : "gallery",
@@ -122,6 +165,7 @@ export function loadAppState(): AnglerAppState {
           ? parsed.anglerName.trim().slice(0, 12)
           : "野钓收藏家",
       gears,
+      combos,
       catches,
     };
   } catch {
@@ -132,7 +176,7 @@ export function loadAppState(): AnglerAppState {
 export function saveAppState(state: AnglerAppState): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state));
   } catch {
     // ignore storage quota errors
   }
@@ -143,6 +187,19 @@ export function mergeGearsById(local: GearItem[], remote: GearItem[]): GearItem[
   for (const g of local) map.set(g.id, g);
   for (const g of remote) {
     const clean = sanitizeGear(g);
+    if (clean) map.set(clean.id, clean);
+  }
+  return Array.from(map.values());
+}
+
+export function mergeCombosById(
+  local: ComboSetup[],
+  remote: ComboSetup[]
+): ComboSetup[] {
+  const map = new Map<string, ComboSetup>();
+  for (const c of local) map.set(c.id, c);
+  for (const c of remote) {
+    const clean = sanitizeCombo(c);
     if (clean) map.set(clean.id, clean);
   }
   return Array.from(map.values());

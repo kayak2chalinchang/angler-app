@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         diorama: {
-          slate: "#1E262C",
+          slate: "#1B2228",
           wood: "#F4EFE6",
           fresh: "#2A9D8F",
           salt: "#264653",

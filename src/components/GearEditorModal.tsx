@@ -4,14 +4,14 @@ import { Star, X } from "lucide-react";
 import {
   composeSpecsSummary,
   GEAR_ACCENT_SWATCHES,
-  GEAR_CATEGORY_ORDER,
   GEAR_CATEGORY_PRESETS,
+  PHYSICAL_GEAR_ORDER,
 } from "../data/gearPresets";
-import type { GearCategory, GearItem } from "../types/angler";
+import type { GearItem, PhysicalGearCategory } from "../types/angler";
 
 interface GearEditorModalProps {
   open: boolean;
-  initialCategory: GearCategory;
+  initialCategory: PhysicalGearCategory;
   editingGear: GearItem | null;
   onClose: () => void;
   onSave: (item: GearItem) => void;
@@ -24,7 +24,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [category, setCategory] = useState<GearCategory>(initialCategory);
+  const [category, setCategory] = useState<PhysicalGearCategory>(initialCategory);
   const [subType, setSubType] = useState("");
   const [brand, setBrand] = useState("");
   const [name, setName] = useState("");
@@ -75,7 +75,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
 
   const preset = GEAR_CATEGORY_PRESETS[category];
 
-  const handleCategorySwitch = (nextCat: GearCategory) => {
+  const handleCategorySwitch = (nextCat: PhysicalGearCategory) => {
     setCategory(nextCat);
     const p = GEAR_CATEGORY_PRESETS[nextCat];
     setSubType(p.subTypes[0]);
@@ -115,6 +115,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
       specs: finalSpecs,
       specFields,
       accentColor,
+      imageUrl: editingGear?.imageUrl,
       price:
         typeof cleanPrice === "number" && Number.isFinite(cleanPrice) && cleanPrice > 0
           ? cleanPrice
@@ -142,7 +143,6 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
           color: "var(--text-primary)",
         }}
       >
-        {/* Header */}
         <div
           className="flex items-center justify-between pb-2 border-b"
           style={{ borderColor: "var(--border-subtle)" }}
@@ -165,7 +165,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
 
         {/* Category Tabs */}
         <div className="grid grid-cols-4 gap-1.5">
-          {GEAR_CATEGORY_ORDER.map((cat) => (
+          {PHYSICAL_GEAR_ORDER.map((cat) => (
             <button
               key={cat}
               type="button"
@@ -178,7 +178,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
                 color: category === cat ? "#E76F51" : "var(--text-secondary)",
               }}
             >
-              {GEAR_CATEGORY_PRESETS[cat].shortLabel}
+              {GEAR_CATEGORY_PRESETS[cat].label}
             </button>
           ))}
         </div>
@@ -219,7 +219,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
           />
         </div>
 
-        {/* Brand Presets (International + Domestic) + Custom */}
+        {/* Brand Presets (International + Domestic) */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>
             品牌（国际 + 国产主流预设，支持自定义）
@@ -295,7 +295,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
           </div>
         </div>
 
-        {/* Category-specific Structured Spec Fields */}
+        {/* Structured Spec Fields */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>
             核心专业参数
@@ -320,7 +320,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
             type="text"
             value={manualSpecs}
             onChange={(e) => setManualSpecs(e.target.value)}
-            placeholder="参数摘要预览（可直接微调，如 7.1:1 · 185g · 左手）"
+            placeholder="参数摘要预览（如 7.1:1 · 185g · 左手）"
             className="w-full px-2.5 py-1.5 rounded-lg border text-[11px] outline-none"
             style={{
               backgroundColor: "var(--bg-slot)",
@@ -329,11 +329,11 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
           />
         </div>
 
-        {/* Miniature Paint Color + Price + Favorite */}
+        {/* Miniature Paint Color + Price */}
         <div className="grid grid-cols-2 gap-2 items-end">
           <div className="space-y-1">
             <label className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>
-              3D 微缩漆面点缀色
+              微缩漆面点缀色
             </label>
             <div className="flex items-center gap-1.5">
               {GEAR_ACCENT_SWATCHES.map((sw) => (
@@ -373,7 +373,6 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
           </div>
         </div>
 
-        {/* Note & Favorite Toggle */}
         <div className="space-y-2">
           <input
             type="text"
@@ -399,7 +398,7 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
           >
             <span className="inline-flex items-center gap-1.5">
               <Star className="w-3.5 h-3.5" fill={isFavorite ? "#E9C46A" : "none"} />
-              <span>设为「出钓主力」套装（槽位点亮钛金星标）</span>
+              <span>设为「主力装备」（右上角点亮钛金星标）</span>
             </span>
             <span>{isFavorite ? "已开启" : "未开启"}</span>
           </button>
@@ -411,7 +410,6 @@ export const GearEditorModal: React.FC<GearEditorModalProps> = ({
           </div>
         )}
 
-        {/* Submit */}
         <div className="flex gap-2 pt-1">
           <button
             type="button"

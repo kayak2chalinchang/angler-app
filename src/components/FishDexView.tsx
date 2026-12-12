@@ -1,14 +1,14 @@
 import React, { useMemo } from "react";
-import { Award, Plus, Waves, Mountain } from "lucide-react";
+import { Crown, Mountain, Plus, Waves } from "lucide-react";
 import { SPECIES_CATALOG } from "../data/speciesCatalog";
 import { formatPbLabel } from "../lib/trophy";
-import type { DioramaTheme, SpeciesProgress, WaterType } from "../types/angler";
+import type { SpeciesProgress, WaterType } from "../types/angler";
 import { FishMiniatureIcon } from "./MiniatureIcons";
 
 interface FishDexViewProps {
   activeWaterType: WaterType;
   progressMap: Record<string, SpeciesProgress>;
-  theme: DioramaTheme;
+  justUnlockedSpeciesId?: string | null;
   onChangeWaterType: (water: WaterType) => void;
   onSelectSpecies: (speciesId: string) => void;
   onOpenLogCatch: (preselectedSpeciesId?: string) => void;
@@ -17,7 +17,7 @@ interface FishDexViewProps {
 export const FishDexView: React.FC<FishDexViewProps> = ({
   activeWaterType,
   progressMap,
-  theme,
+  justUnlockedSpeciesId,
   onChangeWaterType,
   onSelectSpecies,
   onOpenLogCatch,
@@ -64,7 +64,7 @@ export const FishDexView: React.FC<FishDexViewProps> = ({
             }}
           >
             <Mountain className="w-3.5 h-3.5" />
-            <span>淡水</span>
+            <span>淡水鱼</span>
             <span className="font-mono text-[10px]">
               {freshUnlocked}/{freshwaterList.length}
             </span>
@@ -77,16 +77,16 @@ export const FishDexView: React.FC<FishDexViewProps> = ({
             style={{
               backgroundColor:
                 activeWaterType === "saltwater"
-                  ? "rgba(58,124,165,0.24)"
+                  ? "rgba(38,70,83,0.45)"
                   : "var(--bg-slot)",
               borderColor:
                 activeWaterType === "saltwater" ? "#3A7CA5" : "var(--border-subtle)",
               color:
-                activeWaterType === "saltwater" ? "#58B5CC" : "var(--text-secondary)",
+                activeWaterType === "saltwater" ? "#6CC5E8" : "var(--text-secondary)",
             }}
           >
             <Waves className="w-3.5 h-3.5" />
-            <span>海域</span>
+            <span>海域鱼</span>
             <span className="font-mono text-[10px]">
               {saltUnlocked}/{saltwaterList.length}
             </span>
@@ -116,22 +116,24 @@ export const FishDexView: React.FC<FishDexViewProps> = ({
       >
         <span>
           {activeWaterType === "freshwater"
-            ? "中国淡水微缩生态馆 · 覆盖台钓与路亚对象鱼"
-            : "中国海域微缩生态馆 · 覆盖矶钓、船钓与岸投"}
+            ? "微缩生境滴胶馆 · 未解锁为灰白素模，录入首尾即刻上色"
+            : "中国海域微缩滴胶馆 · 达到巨物线自动升级钛金王冠底座"}
         </span>
         <span className="inline-flex items-center gap-1 font-bold text-[#E9C46A] flex-shrink-0">
-          <Award className="w-3 h-3" />
+          <Crown className="w-3 h-3" />
           <span>巨物 {trophyCount}</span>
         </span>
       </div>
 
-      {/* 3-Column Miniature Diorama Pedestal Grid */}
+      {/* 3-Column Static Miniature Grid (Zero WebGL, 120fps) */}
       <div className="flex-1 min-h-0 overflow-y-auto diorama-scroll px-3 py-2.5">
         <div className="grid grid-cols-3 gap-2.5 pb-3">
           {list.map((species) => {
             const prog = progressMap[species.id];
             const unlocked = Boolean(prog?.unlocked);
             const isTrophy = Boolean(prog?.isTrophy);
+            const justUnlocked = justUnlockedSpeciesId === species.id;
+
             return (
               <button
                 key={species.id}
@@ -141,24 +143,24 @@ export const FishDexView: React.FC<FishDexViewProps> = ({
                   isTrophy ? "diorama-trophy-card" : ""
                 }`}
               >
-                {/* Top Badges */}
+                {/* Top Corner Badges */}
                 <div className="w-full flex items-center justify-between px-0.5 min-h-[16px]">
                   {isTrophy ? (
                     <span
-                      className="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold inline-flex items-center gap-0.5 trophy-glow"
+                      className="px-1.5 py-0.2 rounded-full text-[9px] font-black inline-flex items-center gap-0.5 trophy-glow"
                       style={{
                         backgroundColor: "rgba(233,196,106,0.22)",
                         color: "#E9C46A",
                       }}
                     >
-                      <Award className="w-2.5 h-2.5" />
+                      <Crown className="w-2.5 h-2.5" />
                       巨物
                     </span>
                   ) : (
                     <span />
                   )}
 
-                  {unlocked && prog && (
+                  {unlocked && prog ? (
                     <span
                       className="px-1.5 py-0.2 rounded-full text-[9px] font-bold font-mono"
                       style={{
@@ -167,30 +169,37 @@ export const FishDexView: React.FC<FishDexViewProps> = ({
                             ? "rgba(42,157,143,0.2)"
                             : "rgba(58,124,165,0.25)",
                         color:
-                          species.waterType === "freshwater" ? "#2A9D8F" : "#6BC5E0",
+                          species.waterType === "freshwater" ? "#2A9D8F" : "#6CC5E8",
                       }}
                     >
                       ×{prog.count}
                     </span>
+                  ) : (
+                    <span
+                      className="px-1 py-0.2 rounded text-[8px] font-semibold"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      素模
+                    </span>
                   )}
                 </div>
 
-                {/* 3D Pre-rendered ACNH Aquarium Tank Thumbnail */}
-                <div className="w-[96px] h-[86px] -my-1 pointer-events-none">
+                {/* Single-layer Static Miniature Fish (Resin Primer CSS Filter when locked!) */}
+                <div className="w-[88px] h-[76px] -my-0.5 pointer-events-none">
                   <FishMiniatureIcon
                     species={species}
                     unlocked={unlocked}
                     isTrophy={isTrophy}
-                    theme={theme}
+                    justUnlocked={justUnlocked}
                   />
                 </div>
 
-                {/* Species Name & PB */}
-                <div className="w-full text-center space-y-0.5 mt-0.5">
+                {/* Species Name & PB (or Common Fishing Methods when locked, per PRD V2 §4.1) */}
+                <div className="w-full text-center space-y-0.5 mt-0.5 px-0.5">
                   <div
                     className="text-xs font-extrabold truncate leading-tight"
                     style={{
-                      color: unlocked ? "var(--text-primary)" : "var(--text-muted)",
+                      color: unlocked ? "var(--text-primary)" : "var(--text-secondary)",
                     }}
                   >
                     {species.name}
@@ -203,11 +212,13 @@ export const FishDexView: React.FC<FishDexViewProps> = ({
                         : unlocked
                         ? species.waterType === "freshwater"
                           ? "#2A9D8F"
-                          : "#6BC5E0"
+                          : "#6CC5E8"
                         : "var(--text-muted)",
                     }}
                   >
-                    {prog ? formatPbLabel(species, prog) : "未解锁"}
+                    {unlocked && prog
+                      ? formatPbLabel(species, prog)
+                      : species.methods.join(" / ")}
                   </div>
                 </div>
               </button>

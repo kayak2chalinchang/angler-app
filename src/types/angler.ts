@@ -1,22 +1,34 @@
-export type GearCategory = "reel" | "rod" | "lure" | "accessory";
+export type GearCategory = "combo" | "reel" | "rod" | "lure" | "accessory";
+export type PhysicalGearCategory = Exclude<GearCategory, "combo">;
 export type WaterType = "freshwater" | "saltwater";
 export type DioramaTheme = "museum" | "wood";
 export type GearSortMode = "favorite" | "newest" | "brand" | "price";
 
 export interface GearItem {
   id: string;
-  category: GearCategory;
+  category: PhysicalGearCategory;
   subType: string; // 如 "水滴轮"、"路亚竿"
   brand: string; // 如 "禧玛诺 (Shimano)"
-  name: string; // 完整型号名，如 "22 Stella C3000XG"
+  name: string; // 完整型号，如 "22 Stella C3000XG"
   shortName: string; // 网格简称，如 "斯泰拉"
-  specs: string; // 核心参数摘要，如 "6.4:1 · 210g"
-  specFields?: Record<string, string>; // 结构化参数字段
-  accentColor?: string; // 微缩模型涂装点缀色
-  price?: number; // 购入价格（元）
-  isFavorite: boolean; // 是否为主力出钓装备
+  specs: string; // 核心参数，如 "6.4:1 · 210g"
+  specFields?: Record<string, string>;
+  accentColor?: string;
+  imageUrl?: string; // 预留外部透明底 WebP 微缩图路径
+  price?: number;
+  isFavorite: boolean;
   note?: string;
   createdAt: string;
+}
+
+export interface ComboSetup {
+  id: string;
+  name: string; // 如 "泛用路亚主力套"
+  rodId?: string; // 关联钓竿 ID
+  reelId?: string; // 关联钓轮 ID
+  lureId?: string; // 关联拟饵/线组 ID
+  sceneTip?: string; // 适用场景备注
+  createdAt?: string;
 }
 
 export interface CatchRecord {
@@ -27,8 +39,8 @@ export interface CatchRecord {
   lengthCm?: number; // 体长（cm）
   fingerWidth?: number; // 带鱼指宽（指）
   date: string; // YYYY-MM-DD
-  location?: string; // 钓点名称
-  gearIds: string[]; // 关联渔具陈列馆中的装备 ID
+  location?: string;
+  gearIds: string[]; // 关联功臣装备 ID
   note?: string;
   createdAt: string;
 }
@@ -42,6 +54,7 @@ export interface AnglerAppState {
   theme: DioramaTheme;
   anglerName: string;
   gears: GearItem[];
+  combos: ComboSetup[];
   catches: CatchRecord[];
 }
 
@@ -49,28 +62,29 @@ export interface AnglerCloudSnapshot {
   theme: DioramaTheme;
   anglerName: string;
   gears: GearItem[];
+  combos: ComboSetup[];
   catches: CatchRecord[];
   clientUpdatedAtMs: number;
 }
 
 export type FishBodyShape =
-  | "diamond" // 侧扁菱形（鲫鱼、罗非、黑鲷、真鲷、黄鳍鲷、黑毛）
-  | "plump" // 饱满厚实（鲤鱼、石斑、黑鲪）
-  | "torpedo" // 圆柱/鱼雷修长（草鱼、青鱼、黑鱼、鱤鱼、鲅鱼、鲻鱼、红甘、七星鲈、马口、白条）
-  | "knife" // 刀形上翘下颌（翘嘴）
-  | "humpback" // 高背隆起（鳜鱼、大口黑鲈）
-  | "bighead" // 大头低眼（鲢鳙）
-  | "catfish" // 无鳞长须（黄颡鱼）
-  | "ribbon" // 银色长带 S 形（带鱼）
-  | "flat"; // 扁平贴底（牙鲆）
+  | "diamond"
+  | "plump"
+  | "torpedo"
+  | "knife"
+  | "humpback"
+  | "bighead"
+  | "catfish"
+  | "ribbon"
+  | "flat";
 
 export type HabitatBaseType =
-  | "weed_pebble" // 淡水鹅卵石 + 水草
-  | "lilypad" // 淡水荷叶底座
-  | "stream_stone" // 溪流圆润鹅卵石
-  | "black_reef" // 海域黑色礁石
-  | "coral_reef" // 海域珊瑚礁
-  | "deep_sand"; // 深海/海沙底座
+  | "weed_pebble"
+  | "lilypad"
+  | "stream_stone"
+  | "black_reef"
+  | "coral_reef"
+  | "deep_sand";
 
 export type FishPatternType =
   | "solid_sheen"
@@ -90,7 +104,7 @@ export type FishPatternType =
 export interface TrophyRule {
   metric: "weightJin" | "lengthCm" | "fingerWidth";
   threshold: number;
-  label: string; // e.g. "≥ 8 斤", "≥ 80 cm", "≥ 4 指宽"
+  label: string;
 }
 
 export interface FishSpeciesDef {
@@ -101,15 +115,16 @@ export interface FishSpeciesDef {
   methods: string[];
   trophy: TrophyRule;
   description: string;
+  imageUrl?: string; // 预留外部透明底 WebP 微缩图路径（如 /miniatures/fish/culter.webp）
   visual: {
     shape: FishBodyShape;
     base: HabitatBaseType;
     pattern: FishPatternType;
-    primaryColor: string; // 背部/主体色
-    bellyColor: string; // 腹部色
-    accentColor: string; // 斑纹/点缀色
-    finColor: string; // 鳍色
-    metallic: number; // 0-1 珠光/金属感
+    primaryColor: string;
+    bellyColor: string;
+    accentColor: string;
+    finColor: string;
+    metallic: number;
     hasWhiskers?: boolean;
     upturnedJaw?: boolean;
     spikyDorsal?: boolean;
@@ -125,6 +140,8 @@ export interface SpeciesProgress {
   maxLengthCm: number;
   maxFingerWidth: number;
   isTrophy: boolean;
+  firstUnlockedDate: string | null;
+  heroGearIds: string[];
   bestRecord: CatchRecord | null;
   records: CatchRecord[];
 }
